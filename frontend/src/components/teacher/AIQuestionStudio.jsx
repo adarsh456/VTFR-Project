@@ -403,9 +403,9 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
 
   // Preview Card State
   const [selectedOption, setSelectedOption] = useState('A');
-  const [isSolutionOpen, setIsSolutionOpen] = useState(true);
+  const [isSolutionOpen, setIsSolutionOpen] = useState(false);
   const [isCalculationDraftOpen, setIsCalculationDraftOpen] = useState(false);
-  const [isAlternativesOpen, setIsAlternativesOpen] = useState(true);
+  const [isAlternativesOpen, setIsAlternativesOpen] = useState(false);
   const [isSavedInDb, setIsSavedInDb] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [currentVTFRJson, setCurrentVTFRJson] = useState(INITIAL_VTFR_QUESTION);
@@ -489,6 +489,9 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
   const loadVTFRJsonIntoState = (q) => {
     if (!q) return;
     setCurrentVTFRJson(q);
+    setIsSolutionOpen(false);
+    setIsCalculationDraftOpen(false);
+    setIsAlternativesOpen(false);
 
     // Update left panel controls if metadata is present
     if (q.grade) {
