@@ -10,6 +10,7 @@ export const generateQuestion = async ({
   subject,
   chapter,
   topic,
+  difficulty = 'Medium',
   excludeQuestions = [],
   num_alternate_questions = 2
 }) => {
@@ -20,6 +21,7 @@ export const generateQuestion = async ({
       subject,
       chapter,
       topic,
+      difficulty,
       exclude_questions: excludeQuestions,
       num_alternate_questions: num_alternate_questions ?? 2
     },

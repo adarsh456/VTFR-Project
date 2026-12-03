@@ -16,7 +16,7 @@ try:
 except Exception:
     pass
 
-def generate_vtfr_question(subject: str, chapter: str, topic: str, grade: str, exclude_questions: list = None, num_alternate_questions: int = 2):
+def generate_vtfr_question(subject: str, chapter: str, topic: str, grade: str, exclude_questions: list = None, num_alternate_questions: int = 2, difficulty: str = "Medium"):
 
     exclude_instruction = ""
     if exclude_questions:
@@ -27,13 +27,14 @@ def generate_vtfr_question(subject: str, chapter: str, topic: str, grade: str, e
             + "\nYou must choose a completely different mathematical expression or function."
         )
 
-    print(f"Generating VTFR question for Grade: '{grade}', Subject: '{subject}', Chapter: '{chapter}', Topic: '{topic}'...")
+    print(f"Generating VTFR question for Grade: '{grade}', Subject: '{subject}', Chapter: '{chapter}', Topic: '{topic}', Difficulty: '{difficulty}'...")
 
     inputs = {
         "grade": grade,
         "subject": subject,
         "chapter": chapter,
         "topic": topic,
+        "difficulty": difficulty or "Medium",
         "exclude_instruction": exclude_instruction,
         "num_alternate_questions": num_alternate_questions,
         "exclude_questions": exclude_questions or []

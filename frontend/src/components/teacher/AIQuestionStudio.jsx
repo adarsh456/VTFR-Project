@@ -752,6 +752,7 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
         subject: effectiveSubject,
         chapter: effectiveChapter,
         topic: effectiveTopic,
+        difficulty,
         num_alternate_questions: Math.max(1, Math.min(5, Number(numQuestions) || 2))
       });
 

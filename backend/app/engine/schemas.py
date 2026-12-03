@@ -24,7 +24,11 @@ def validate_options_list(options: List["Option"], context_label: str = "options
             opt.isCorrect = False
             opt.explanation = None
     
-    for opt in options:
+    seq_nums = [opt.optionSequenceNo for opt in options]
+    needs_reseq = len(set(seq_nums)) != len(options) or any(s is None or s < 1 for s in seq_nums)
+    for idx, opt in enumerate(options, 1):
+        if needs_reseq:
+            opt.optionSequenceNo = idx
         if opt.isCorrect:
             if not opt.explanation or not opt.explanation.strip():
                 opt.explanation = f"Correct answer for {opt.optionText}."
@@ -34,7 +38,7 @@ def validate_options_list(options: List["Option"], context_label: str = "options
 
 
 class Option(BaseModel):
-    optionSequenceNo: int = Field(description="Sequence number starting from 1 to 4")
+    optionSequenceNo: int = Field(default=1, description="Sequence number starting from 1 to 4")
     optionText: str = Field(description="The text content of the option")
     isCorrect: bool = Field(description="True if this is the correct answer, False otherwise")
     explanation: Optional[str] = Field(
@@ -60,7 +64,7 @@ class Option(BaseModel):
 
 
 class SolutionStep(BaseModel):
-    stepSequenceNo: int = Field(description="Step sequence number")
+    stepSequenceNo: int = Field(default=1, description="Step sequence number")
     stepText: str = Field(description="The guiding question for this step")
     optionsList: List[Option] = Field(description="Exactly 4 option objects")
 

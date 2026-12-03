@@ -211,7 +211,8 @@ export default function QuestionGeneratorForm({ onQuestionGenerated }) {
         grade: effectiveGrade,
         subject: effectiveSubject,
         chapter: effectiveChapter,
-        topic: effectiveTopic
+        topic: effectiveTopic,
+        difficulty: difficultyTag
       });
 
       setSuccessMsg('VTFR Question synthesized & decomposed successfully!');

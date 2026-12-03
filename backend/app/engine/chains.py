@@ -15,15 +15,16 @@ def make_vtfr_prompt(inputs: dict):
     subject = inputs["subject"]
     chapter = inputs["chapter"]
     topic = inputs["topic"]
+    difficulty = inputs.get("difficulty") or "Medium"
     exclude_instruction = inputs.get("exclude_instruction", "")
     num_alternate_questions = inputs.get("num_alternate_questions", 2)
     exclude_questions = inputs.get("exclude_questions", [])
     
     sys_text = prompts.get_system_prompt(
-        grade, subject, chapter, topic, exclude_instruction, num_alternate_questions
+        grade, subject, chapter, topic, exclude_instruction, num_alternate_questions, difficulty
     )
     user_text = prompts.get_user_prompt(
-        grade, subject, chapter, topic, exclude_questions
+        grade, subject, chapter, topic, exclude_questions, difficulty
     )
     
     return ChatPromptTemplate.from_messages([
@@ -144,6 +145,10 @@ def run_generate_vtfr_question(inputs: dict) -> dict:
         for field in ["grade", "subject", "chapter", "topic"]:
             if not raw_result.get(field) and inputs.get(field):
                 raw_result[field] = str(inputs[field])
+
+        requested_difficulty = inputs.get("difficulty")
+        if requested_difficulty in ("Easy", "Medium", "Hard"):
+            raw_result["difficultyTag"] = requested_difficulty
 
         topic = raw_result.get("topic") or inputs.get("topic", "this topic")
         subj = raw_result.get("subject") or inputs.get("subject", "this subject")

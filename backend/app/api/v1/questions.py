@@ -13,6 +13,7 @@ class GenerateQuestionRequest(BaseModel):
     subject: str
     chapter: str
     topic: str
+    difficulty: Optional[str] = "Medium"
     exclude_questions: Optional[List[str]] = None
     num_alternate_questions: Optional[int] = 2
 
@@ -39,11 +40,13 @@ def generate_question_endpoint(
     validates via Pydantic schema, stores in SQLite/Postgres DB, and returns JSON.
     """
     try:
+        requested_difficulty = req.difficulty if req.difficulty in ("Easy", "Medium", "Hard") else "Medium"
         vtfr_json = generate_vtfr_question(
             subject=req.subject,
             chapter=req.chapter,
             topic=req.topic,
             grade=req.grade,
+            difficulty=requested_difficulty,
             exclude_questions=req.exclude_questions,
             num_alternate_questions=req.num_alternate_questions if req.num_alternate_questions is not None else 2
         )
