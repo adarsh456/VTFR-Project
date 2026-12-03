@@ -14,7 +14,7 @@ class GenerateQuestionRequest(BaseModel):
     chapter: str
     topic: str
     exclude_questions: Optional[List[str]] = None
-    num_alternate_questions: Optional[int] = 3
+    num_alternate_questions: Optional[int] = 2
 
 class SaveQuestionRequest(BaseModel):
     question: dict
@@ -45,7 +45,7 @@ def generate_question_endpoint(
             topic=req.topic,
             grade=req.grade,
             exclude_questions=req.exclude_questions,
-            num_alternate_questions=req.num_alternate_questions or 3
+            num_alternate_questions=req.num_alternate_questions if req.num_alternate_questions is not None else 2
         )
 
         if not vtfr_json or not isinstance(vtfr_json, dict):

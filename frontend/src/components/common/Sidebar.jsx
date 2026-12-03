@@ -5,7 +5,6 @@ import {
   FileText, 
   KeyRound, 
   GitBranch, 
-  Settings,
   Lightbulb,
   X,
   Check,
@@ -23,7 +22,6 @@ export default function Sidebar({ activeNav = 'studio', onNavChange }) {
     { id: 'library', label: 'Question Library', icon: FileText },
     { id: 'api_key', label: 'Update API Key', icon: KeyRound },
     { id: 'tree', label: 'Student Preview', icon: GitBranch },
-    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   const handleNavClick = (id) => {

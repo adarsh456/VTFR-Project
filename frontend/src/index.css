@@ -1282,6 +1282,21 @@ body {
   color: #0F172A;
 }
 
+.qg-counter-input {
+  width: 28px;
+  text-align: center;
+  border: none;
+  background: transparent;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.qg-counter-input::-webkit-outer-spin-button,
+.qg-counter-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .qg-advanced-box {
   border: 1px solid #E2E8F0;
   border-radius: 10px;

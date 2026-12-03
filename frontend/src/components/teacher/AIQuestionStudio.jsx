@@ -186,30 +186,6 @@ const INITIAL_VTFR_QUESTION = {
           ]
         }
       ]
-    },
-    {
-      "questionId": "e59a3b2f-9c2d-43c8-9e0f-4a05d4e6f602",
-      "questionType": "vtfr_adaptive_alternate",
-      "questionText": "Find the variance of the numbers {5, 5, 5, 5, 5}.",
-      "calculationDraft": "Since all values in the dataset are identical, the mean is 5. Each deviation is 5 - 5 = 0, so the squared deviations are all 0. The variance is therefore 0.",
-      "optionsList": [
-        { "optionSequenceNo": 1, "optionText": "5", "isCorrect": false, "explanation": "" },
-        { "optionSequenceNo": 2, "optionText": "1", "isCorrect": false, "explanation": "" },
-        { "optionSequenceNo": 3, "optionText": "0", "isCorrect": true, "explanation": "Zero dispersion when all values are equal." },
-        { "optionSequenceNo": 4, "optionText": "25", "isCorrect": false, "explanation": "" }
-      ],
-      "solutionSteps": [
-        {
-          "stepSequenceNo": 1,
-          "stepText": "What are the deviations from the mean for a dataset with identical values?",
-          "optionsList": [
-            { "optionSequenceNo": 1, "optionText": "1", "isCorrect": false },
-            { "optionSequenceNo": 2, "optionText": "0", "isCorrect": true },
-            { "optionSequenceNo": 3, "optionText": "5", "isCorrect": false },
-            { "optionSequenceNo": 4, "optionText": "-1", "isCorrect": false }
-          ]
-        }
-      ]
     }
   ],
   "relatedContent": {
@@ -251,7 +227,7 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
   const [chapter, setChapter] = useState('Probability & Statistics');
   const [topic, setTopic] = useState('Measures of Dispersion (Statistics)');
   const [difficulty, setDifficulty] = useState('Medium');
-  const [questionType, setQuestionType] = useState('vtfr_adaptive');
+  const [questionType, setQuestionType] = useState('Application Based');
 
   // Custom Curriculum Fields
   const [isCustomGrade, setIsCustomGrade] = useState(false);
@@ -362,7 +338,7 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
     return () => window.removeEventListener('selectCurriculumTopic', handleCurriculumSelect);
   }, []);
 
-  const [numQuestions, setNumQuestions] = useState(1);
+  const [numQuestions, setNumQuestions] = useState(2);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const [promptText, setPromptText] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -436,7 +412,7 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
     };
   });
 
-  // 3 Alternative Questions State
+  // Alternative Questions State (2 by default)
   const [alternativeQuestions, setAlternativeQuestions] = useState(() => {
     return (INITIAL_VTFR_QUESTION.alternateQuestions || []).map((alt, idx) => ({
       id: alt.questionId,
@@ -542,26 +518,24 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
     });
 
     // Map Alternative Questions
-    if (q.alternateQuestions && q.alternateQuestions.length > 0) {
-      const mappedAlternatives = q.alternateQuestions.map((alt, idx) => ({
-        id: alt.questionId || `Q${idx + 1}-${Date.now()}`,
-        badgeNum: `Q${idx + 1}`,
-        title: `Alternative Question ${idx + 1}`,
-        difficulty: alt.difficultyTag || q.difficultyTag || 'Medium',
-        topicTag: q.topic || topic,
-        text: alt.questionText,
-        calculationDraft: alt.calculationDraft || '',
-        solutionSteps: alt.solutionSteps || [],
-        options: (alt.optionsList || []).map((opt, i) => ({
-          id: String.fromCharCode(65 + i),
-          sequenceNo: opt.optionSequenceNo || (i + 1),
-          text: opt.optionText,
-          isCorrect: opt.isCorrect,
-          explanation: opt.explanation || ''
-        }))
-      }));
-      setAlternativeQuestions(mappedAlternatives);
-    }
+    const mappedAlternatives = (q.alternateQuestions || []).map((alt, idx) => ({
+      id: alt.questionId || `Q${idx + 1}-${Date.now()}`,
+      badgeNum: `Q${idx + 1}`,
+      title: `Alternative Question ${idx + 1}`,
+      difficulty: alt.difficultyTag || q.difficultyTag || 'Medium',
+      topicTag: q.topic || topic,
+      text: alt.questionText,
+      calculationDraft: alt.calculationDraft || '',
+      solutionSteps: alt.solutionSteps || [],
+      options: (alt.optionsList || []).map((opt, i) => ({
+        id: String.fromCharCode(65 + i),
+        sequenceNo: opt.optionSequenceNo || (i + 1),
+        text: opt.optionText,
+        isCorrect: opt.isCorrect,
+        explanation: opt.explanation || ''
+      }))
+    }));
+    setAlternativeQuestions(mappedAlternatives);
 
     // Map Related Remedial Content
     if (q.relatedContent) {
@@ -778,7 +752,7 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
         subject: effectiveSubject,
         chapter: effectiveChapter,
         topic: effectiveTopic,
-        num_alternate_questions: numQuestions || 3
+        num_alternate_questions: Math.max(1, Math.min(5, Number(numQuestions) || 2))
       });
 
       setPipelineStep(3); // Validation
@@ -1314,7 +1288,6 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
                   onChange={(e) => setQuestionType(e.target.value)} 
                   className="select-input"
                 >
-                  <option value="vtfr_adaptive">Adaptive VTFR</option>
                   <option value="Application Based">Application Based</option>
                   <option value="Conceptual">Conceptual</option>
                   <option value="Procedural">Procedural</option>
@@ -1332,18 +1305,41 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
             <div className="qg-counter-wrapper">
               <button 
                 type="button" 
-                onClick={() => setNumQuestions(Math.max(1, numQuestions - 1))}
+                onClick={() => setNumQuestions(Math.max(1, (Number(numQuestions) || 2) - 1))}
                 className="qg-counter-btn"
-                disabled={numQuestions <= 1}
+                disabled={(Number(numQuestions) || 2) <= 1}
               >
                 −
               </button>
-              <span className="qg-counter-val">{numQuestions}</span>
+              <input
+                type="number"
+                min={1}
+                max={5}
+                value={numQuestions}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '') {
+                    setNumQuestions('');
+                    return;
+                  }
+                  const parsed = parseInt(val, 10);
+                  if (!Number.isNaN(parsed)) {
+                    setNumQuestions(Math.max(1, Math.min(5, parsed)));
+                  }
+                }}
+                onBlur={() => {
+                  if (!numQuestions || Number.isNaN(Number(numQuestions))) {
+                    setNumQuestions(2);
+                  }
+                }}
+                className="qg-counter-val qg-counter-input"
+                aria-label="Number of Questions"
+              />
               <button 
                 type="button" 
-                onClick={() => setNumQuestions(Math.min(5, numQuestions + 1))}
+                onClick={() => setNumQuestions(Math.min(5, (Number(numQuestions) || 2) + 1))}
                 className="qg-counter-btn"
-                disabled={numQuestions >= 5}
+                disabled={(Number(numQuestions) || 2) >= 5}
               >
                 +
               </button>
@@ -1674,7 +1670,7 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
               )}
             </div>
 
-            {/* Alternative Questions (3 Alternatives) Accordion */}
+            {/* Alternative Questions Accordion */}
             <div className="alternatives-container-card">
               <div 
                 className="alternatives-header"
@@ -1683,7 +1679,9 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
                 <div className="alt-header-left">
                   <ArrowLeftRight />
                   <span>Alternative Questions</span>
-                  <span className="alt-count-pill">{alternativeQuestions.length} Alternatives</span>
+                  <span className="alt-count-pill">
+                    {alternativeQuestions.length} {alternativeQuestions.length === 1 ? 'Alternative' : 'Alternatives'}
+                  </span>
                 </div>
                 {isAlternativesOpen ? <ChevronUp style={{ width: 16, height: 16, color: '#64748B' }} /> : <ChevronDown style={{ width: 16, height: 16, color: '#64748B' }} />}
               </div>

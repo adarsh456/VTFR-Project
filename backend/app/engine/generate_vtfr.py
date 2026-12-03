@@ -16,7 +16,7 @@ try:
 except Exception:
     pass
 
-def generate_vtfr_question(subject: str, chapter: str, topic: str, grade: str, exclude_questions: list = None, num_alternate_questions: int = 3):
+def generate_vtfr_question(subject: str, chapter: str, topic: str, grade: str, exclude_questions: list = None, num_alternate_questions: int = 2):
 
     exclude_instruction = ""
     if exclude_questions:

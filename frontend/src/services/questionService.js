@@ -5,7 +5,14 @@ export const getSyllabus = async () => {
   return response.data;
 };
 
-export const generateQuestion = async ({ grade, subject, chapter, topic, excludeQuestions = [] }) => {
+export const generateQuestion = async ({
+  grade,
+  subject,
+  chapter,
+  topic,
+  excludeQuestions = [],
+  num_alternate_questions = 2
+}) => {
   const response = await api.post(
     '/questions/generate',
     {
@@ -14,7 +21,7 @@ export const generateQuestion = async ({ grade, subject, chapter, topic, exclude
       chapter,
       topic,
       exclude_questions: excludeQuestions,
-      num_alternate_questions: 3
+      num_alternate_questions: num_alternate_questions ?? 2
     },
     {
       timeout: 180000 // 180 sec (3 min) timeout for LLM synthesis + remedial resource resolving

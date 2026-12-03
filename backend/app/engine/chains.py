@@ -16,7 +16,7 @@ def make_vtfr_prompt(inputs: dict):
     chapter = inputs["chapter"]
     topic = inputs["topic"]
     exclude_instruction = inputs.get("exclude_instruction", "")
-    num_alternate_questions = inputs.get("num_alternate_questions", 3)
+    num_alternate_questions = inputs.get("num_alternate_questions", 2)
     exclude_questions = inputs.get("exclude_questions", [])
     
     sys_text = prompts.get_system_prompt(
@@ -154,6 +154,11 @@ def run_generate_vtfr_question(inputs: dict) -> dict:
             }
         elif not raw_result["relatedContent"].get("conceptSummary"):
             raw_result["relatedContent"]["conceptSummary"] = f"Review foundational principles of {topic} in {subj} to understand step-by-step problem solving."
+
+    # Trim alternateQuestions if LLM returned more than requested
+    target_alts = inputs.get("num_alternate_questions", 2)
+    if isinstance(raw_result, dict) and isinstance(raw_result.get("alternateQuestions"), list) and target_alts is not None:
+        raw_result["alternateQuestions"] = raw_result["alternateQuestions"][:target_alts]
 
     # Parse and validate structure using Pydantic, then convert back to dict
     validated = VTFRQuestion.model_validate(raw_result)
