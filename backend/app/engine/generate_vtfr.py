@@ -115,12 +115,26 @@ def _enrich_related_content(data: dict):
     # 4. PDF Resource (Exact direct PDF notes / study sheet link)
     pdf = rel.get("pdfResource") if isinstance(rel.get("pdfResource"), dict) else {}
     pdf_query = pdf.get("searchQuery") or f"{grade} {subject} {topic} study notes revision pdf"
-    pdf_url = resource_resolver.get_exact_pdf_url(pdf_query, topic, subject)
-    rel["pdfResource"] = {
-        "title": pdf.get("title") or f"{topic} Revision Notes PDF",
-        "searchQuery": pdf_query,
-        "url": pdf_url
-    }
+    pdf_url = resource_resolver.get_exact_pdf_url(
+        query=pdf_query,
+        topic=topic,
+        subject=subject,
+        grade=grade,
+        chapter=chapter,
+        concept_summary=concept_summary,
+        question_text=question_text,
+        calculation_draft=data.get("calculationDraft") or "",
+        solution_steps=data.get("solutionSteps") or [],
+    )
+    rel["pdfResource"] = (
+        {
+            "title": pdf.get("title") or f"{topic} Revision Notes PDF",
+            "searchQuery": pdf_query,
+            "url": pdf_url
+        }
+        if pdf_url
+        else None
+    )
 
     # 5. Web Resource (Exact direct educational article link)
     web = rel.get("webResource") if isinstance(rel.get("webResource"), dict) else {}

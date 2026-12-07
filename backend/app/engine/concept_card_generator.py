@@ -186,3 +186,140 @@ def generate_educational_concept_card(topic: str, subject: str = "", grade: str 
     fallback_data = generate_topic_fallback_content(topic, subject, grade)
     render_concept_card_image(topic, subject, grade, fallback_data, output_path)
     return output_path
+
+
+def _sanitize_pdf_text(text: str) -> str:
+    """Normalizes LaTeX delimiters and whitespace for safe matplotlib PDF rendering."""
+    if not text:
+        return ""
+    cleaned = str(text)
+    cleaned = cleaned.replace("$", "").replace("\\(", "").replace("\\)", "").replace("\\[", "").replace("\\]", "")
+    cleaned = cleaned.replace("\\times", "×").replace("\\cdot", "·").replace("\\div", "÷")
+    cleaned = cleaned.replace("\\le", "≤").replace("\\ge", "≥").replace("\\neq", "≠").replace("\\pm", "±")
+    cleaned = cleaned.replace("\\sqrt", "sqrt").replace("\\pi", "π")
+    return cleaned.strip()
+
+
+def generate_study_notes_pdf(
+    topic: str,
+    subject: str = "",
+    grade: str = "",
+    chapter: str = "",
+    concept_summary: str = "",
+    question_text: str = "",
+    calculation_draft: str = "",
+    solution_steps: list = None,
+    output_path: str = None,
+) -> str:
+    """
+    Generates a clean, formatted A4 Study Notes & Revision PDF for a topic
+    using Matplotlib PdfPages so PDF resource links always resolve locally (200 OK).
+    """
+    from matplotlib.backends.backend_pdf import PdfPages
+
+    clean_topic = (topic or subject or "Study Notes").strip()
+    topic_slug = re.sub(r'[\W_]+', '_', clean_topic.lower()).strip('_') or "study_notes"
+
+    if not output_path:
+        repo_pdf_dir = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "..", "..", "generated_question", "pdf_notes")
+        )
+        os.makedirs(repo_pdf_dir, exist_ok=True)
+        output_path = os.path.join(repo_pdf_dir, f"{topic_slug}_notes.pdf")
+
+    output_path = os.path.abspath(output_path).replace("\\", "/")
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+    meta_parts = [p for p in [grade, subject, chapter] if p and str(p).strip()]
+    subtitle = "  |  ".join(meta_parts) if meta_parts else "VTFR Adaptive Study Notes"
+
+    summary_text = _sanitize_pdf_text(concept_summary) or (
+        f"{clean_topic} is a key concept in {subject or 'this subject'}. "
+        "Review the core principles, worked problem, and step-by-step reasoning below."
+    )
+    q_text = _sanitize_pdf_text(question_text)
+    draft_text = _sanitize_pdf_text(calculation_draft)
+
+    steps_lines = []
+    for idx, step in enumerate(solution_steps or [], 1):
+        if not isinstance(step, dict):
+            continue
+        s_no = step.get("stepSequenceNo") or idx
+        s_txt = _sanitize_pdf_text(step.get("stepText", ""))
+        correct_opt = next((o for o in (step.get("optionsList") or []) if isinstance(o, dict) and o.get("isCorrect")), None)
+        ans_txt = _sanitize_pdf_text(correct_opt.get("optionText", "")) if correct_opt else ""
+        exp_txt = _sanitize_pdf_text(correct_opt.get("explanation", "")) if correct_opt else ""
+        if s_txt:
+            steps_lines.append(f"Step {s_no}: {s_txt}")
+        if ans_txt:
+            steps_lines.append(f"  -> Answer: {ans_txt}")
+        if exp_txt:
+            steps_lines.append(f"  -> Why: {exp_txt}")
+
+    sections = [
+        ("1. CORE CONCEPT SUMMARY", summary_text, "#EFF6FF", "#2563EB", "#1E3A8A"),
+    ]
+    if q_text:
+        sections.append(("2. WORKED PRACTICE PROBLEM", q_text, "#F8FAFC", "#475569", "#0F172A"))
+    if draft_text:
+        sections.append(("3. DERIVATION & DISTRACTOR ANALYSIS", draft_text, "#F0FDF4", "#16A34A", "#14532D"))
+    if steps_lines:
+        sections.append(("4. STEP-BY-STEP GUIDED SOLUTION", "\n".join(steps_lines), "#FAF5FF", "#9333EA", "#581C87"))
+
+    with PdfPages(output_path) as pdf:
+        fig = plt.figure(figsize=(8.27, 11.69))
+        ax = fig.add_axes([0.06, 0.05, 0.88, 0.90])
+        ax.set_xlim(0, 10)
+        ax.set_ylim(0, 14)
+        ax.axis("off")
+        fig.patch.set_facecolor("#FFFFFF")
+
+        # Title header banner
+        header_box = patches.FancyBboxPatch(
+            (0.1, 12.6), 9.8, 1.2,
+            boxstyle="round,pad=0.1,rounding_size=0.2",
+            facecolor="#0F172A", edgecolor="#1E293B", linewidth=1.2
+        )
+        ax.add_patch(header_box)
+        wrapped_title = textwrap.fill(f"{clean_topic} — Revision Notes", width=48)
+        ax.text(5.0, 13.45, wrapped_title, fontsize=14, fontweight="bold", ha="center", va="top", color="#FFFFFF", parse_math=False)
+        ax.text(5.0, 12.82, subtitle, fontsize=9.5, ha="center", va="top", color="#93C5FD", parse_math=False)
+
+        cursor_y = 12.25
+        for sec_title, sec_body, bg_col, border_col, title_col in sections:
+            wrapped_paragraphs = []
+            for raw_line in sec_body.split("\n"):
+                raw_line = raw_line.strip()
+                if raw_line:
+                    wrapped_paragraphs.append(textwrap.fill(raw_line, width=82))
+            body_rendered = "\n".join(wrapped_paragraphs)
+            line_count = max(2, body_rendered.count("\n") + 1)
+            box_height = min(4.8, 0.65 + line_count * 0.24)
+
+            if cursor_y - box_height < 0.4:
+                pdf.savefig(fig)
+                plt.close(fig)
+                fig = plt.figure(figsize=(8.27, 11.69))
+                ax = fig.add_axes([0.06, 0.05, 0.88, 0.90])
+                ax.set_xlim(0, 10)
+                ax.set_ylim(0, 14)
+                ax.axis("off")
+                fig.patch.set_facecolor("#FFFFFF")
+                cursor_y = 13.6
+
+            y_bottom = cursor_y - box_height
+            panel = patches.FancyBboxPatch(
+                (0.1, y_bottom), 9.8, box_height,
+                boxstyle="round,pad=0.08,rounding_size=0.18",
+                facecolor=bg_col, edgecolor=border_col, linewidth=1.1
+            )
+            ax.add_patch(panel)
+            ax.text(0.35, cursor_y - 0.18, sec_title, fontsize=10.5, fontweight="bold", color=title_col, va="top", ha="left", parse_math=False)
+            ax.text(0.35, cursor_y - 0.52, body_rendered, fontsize=9, color="#1E293B", va="top", ha="left", linespacing=1.35, parse_math=False)
+
+            cursor_y = y_bottom - 0.35
+
+        pdf.savefig(fig)
+        plt.close(fig)
+
+    return output_path

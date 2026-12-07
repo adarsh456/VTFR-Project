@@ -40,6 +40,14 @@ os.makedirs(concept_cards_dir, exist_ok=True)
 app.mount("/concept_cards", StaticFiles(directory=concept_cards_dir), name="concept_cards")
 app.mount("/static/concept_cards", StaticFiles(directory=concept_cards_dir), name="static_concept_cards")
 
+# Mount PDF notes directory for direct PDF access
+pdf_notes_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "generated_question", "pdf_notes"))
+if not os.path.exists(pdf_notes_dir):
+    pdf_notes_dir = os.path.abspath("generated_question/pdf_notes")
+os.makedirs(pdf_notes_dir, exist_ok=True)
+app.mount("/pdf_notes", StaticFiles(directory=pdf_notes_dir), name="pdf_notes")
+app.mount("/static/pdf_notes", StaticFiles(directory=pdf_notes_dir), name="static_pdf_notes")
+
 # Mount full generated_question directory
 gen_q_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "generated_question"))
 if not os.path.exists(gen_q_dir):

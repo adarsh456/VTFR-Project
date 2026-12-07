@@ -130,7 +130,7 @@ export default function RemedialModal({
           })()}
 
           {/* PDF Notes Resource */}
-          {pdf && pdf.url && (
+          {pdf && pdf.url && !pdf.url.includes('spiroacademy.com/pdf-notes/study-meterials') && !pdf.url.includes('learnlive.org/resources/pdf') && (
             <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-200 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-[#0077B6] text-white flex items-center justify-center shrink-0">

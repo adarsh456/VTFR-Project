@@ -220,12 +220,12 @@ def is_valid_pdf_url(url: str, check_live: bool = True) -> bool:
     if not (clean_url.startswith("http://") or clean_url.startswith("https://")):
         return False
 
-    has_pdf_ext = bool(re.search(r'\.pdf(\?.*)?$', clean_url, re.IGNORECASE))
+    has_pdf_ext = bool(re.search(r'(\.pdf(\?.*)?$|/page/pdf/)', clean_url, re.IGNORECASE))
     
     if not check_live:
         return has_pdf_ext
 
-    # Perform live Content-Type verification
+    # Perform live Content-Type / PDF signature verification
     try:
         req = urllib.request.Request(
             clean_url,
@@ -234,10 +234,15 @@ def is_valid_pdf_url(url: str, check_live: bool = True) -> bool:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
             content_type = response.headers.get("Content-Type", "").lower()
             status = response.getcode()
-            if status == 200 and ("application/pdf" in content_type or "application/x-pdf" in content_type or has_pdf_ext):
-                return True
+            if status == 200:
+                if "application/pdf" in content_type or "application/x-pdf" in content_type:
+                    return True
+                # Verify PDF magic header (%PDF) when Content-Type is octet-stream or missing
+                head_bytes = response.read(5)
+                if head_bytes.startswith(b"%PDF"):
+                    return True
     except Exception:
-        return has_pdf_ext
+        return False
 
     return False
 
@@ -978,12 +983,21 @@ def get_exact_image_url(
     return None
 
 
-def get_exact_pdf_url(query: str, topic: str = "", subject: str = "") -> str:
+def get_exact_pdf_url(
+    query: str,
+    topic: str = "",
+    subject: str = "",
+    grade: str = "",
+    chapter: str = "",
+    concept_summary: str = "",
+    question_text: str = "",
+    calculation_draft: str = "",
+    solution_steps: list = None,
+) -> str:
     """
-    Finds exactly ONE direct PDF document URL.
-    Validates that URL points to a PDF.
-    Returns direct PDF URL.
-    NEVER returns a Google search page.
+    Finds a verified, live (HTTP 200) direct PDF document URL, or generates
+    a local Revision & Study Notes PDF served directly from the backend.
+    NEVER returns an unverified or 404 URL.
     """
     clean_topic = _clean_topic_name(topic, query, subject)
     search_q = f"{clean_topic} {subject} notes filetype:pdf".strip()
@@ -993,26 +1007,67 @@ def get_exact_pdf_url(query: str, topic: str = "", subject: str = "") -> str:
 
     # Filter strictly for candidate URLs containing .pdf
     pdf_candidates = [c for c in candidates if is_valid_pdf_url(c, check_live=False)]
-    
+
     if not pdf_candidates:
-        # Search with alternative phrasing
         alt_candidates = _search_web_candidates(f"{clean_topic} revision notes pdf", clean_topic, subject)
         pdf_candidates = [c for c in alt_candidates if is_valid_pdf_url(c, check_live=False)]
 
-    ranked_pdfs = _rank_candidates(pdf_candidates, clean_topic, subject)
+    # Verify live HTTP 200 & real PDF response (do not use image-pattern ranker which rejects .pdf)
+    topic_tokens = [w for w in re.split(r'\W+', clean_topic.lower()) if len(w) > 2]
+    pdf_candidates.sort(
+        key=lambda u: sum(10 for t in topic_tokens if t in u.lower()) + (5 if subject and subject.lower() in u.lower() else 0),
+        reverse=True
+    )
 
-    for candidate in ranked_pdfs:
-        if is_valid_pdf_url(candidate, check_live=False):
-            print(f"[PDF] Valid PDF URL: {candidate}")
+    for candidate in pdf_candidates[:5]:
+        if is_valid_pdf_url(candidate, check_live=True):
+            print(f"[PDF] Verified live PDF URL: {candidate}")
             return candidate
 
-    # Reliable Educational Curriculum Notes Fallback (CBSE / NCERT / Spiro Academy Notes)
+    # Check Wikipedia REST API PDF (live, open-access educational topic PDFs)
     if clean_topic:
-        sub_name = subject.capitalize() if subject else "Physics"
-        slug = re.sub(r'[^\w\s-]', '', clean_topic).strip().replace(' ', '-')
-        fallback_pdf = f"https://www.spiroacademy.com/pdf-notes/study-meterials/{sub_name}/{slug}.pdf"
-        print(f"[PDF] Valid PDF URL (Curriculum Notes): {fallback_pdf}")
-        return fallback_pdf
+        try:
+            wiki_queries = [clean_topic, f"{clean_topic} {subject}".strip()] if subject else [clean_topic]
+            for wq in wiki_queries:
+                w_url = f"https://en.wikipedia.org/w/api.php?action=opensearch&search={quote_plus(wq)}&limit=3&namespace=0&format=json"
+                req_w = urllib.request.Request(w_url, headers={"User-Agent": "VTFR_Educational_App/1.0"})
+                with urllib.request.urlopen(req_w, timeout=TIMEOUT) as resp_w:
+                    w_data = json.loads(resp_w.read().decode("utf-8", errors="ignore"))
+                    urls = w_data[3] if len(w_data) > 3 else []
+                    for article_url in urls:
+                        if "/wiki/" in article_url:
+                            slug = article_url.split("/wiki/")[-1]
+                            wiki_pdf_url = f"https://en.wikipedia.org/api/rest_v1/page/pdf/{slug}"
+                            if is_valid_pdf_url(wiki_pdf_url, check_live=True):
+                                print(f"[PDF] Verified live Wikipedia PDF URL: {wiki_pdf_url}")
+                                return wiki_pdf_url
+        except Exception as e:
+            print(f"[PDF] Wikipedia PDF lookup notice: {e}")
+
+    # Reliable Local Study Notes PDF Generator (Zero-404 Fallback when no external PDF is found)
+    try:
+        try:
+            from . import concept_card_generator
+        except ImportError:
+            import concept_card_generator
+
+        pdf_path = concept_card_generator.generate_study_notes_pdf(
+            topic=clean_topic or topic or subject or "Study Notes",
+            subject=subject,
+            grade=grade,
+            chapter=chapter,
+            concept_summary=concept_summary,
+            question_text=question_text,
+            calculation_draft=calculation_draft,
+            solution_steps=solution_steps,
+        )
+        if pdf_path and os.path.exists(pdf_path):
+            pdf_filename = os.path.basename(pdf_path)
+            local_pdf_url = f"http://127.0.0.1:8000/pdf_notes/{pdf_filename}"
+            print(f"[PDF] Generated local Study Notes PDF: {local_pdf_url}")
+            return local_pdf_url
+    except Exception as e:
+        print(f"[PDF] Local PDF generation warning: {e}")
 
     print(f"[PDF] No verified direct PDF document found. Returning None.")
     return None

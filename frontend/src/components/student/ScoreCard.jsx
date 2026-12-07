@@ -24,6 +24,17 @@ import {
 } from 'lucide-react';
 import LatexRenderer from '../math/LatexRenderer';
 
+// Helper to check if a PDF resource has a valid, non-placeholder URL
+const hasAvailablePdfResource = (pdfResource) => {
+  const url = pdfResource?.url;
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes('spiroacademy.com/pdf-notes/study-meterials')) return false;
+  if (trimmed.includes('learnlive.org/resources/pdf')) return false;
+  return true;
+};
+
 // Helper to resolve generated concept card images into live backend HTTP URLs
 const resolveConceptCardImageUrl = (imageResource, questionObj, fallbackTopic = '') => {
   const rawUrl = imageResource?.url;
@@ -189,9 +200,10 @@ export default function ScoreCard({
 
   // Remedial Resources from Question Payload
   const relatedContent = question?.relatedContent || question?.rawPayload?.relatedContent || null;
+  const hasPdfResource = hasAvailablePdfResource(relatedContent?.pdfResource);
   const hasClickableResources = Boolean(
     relatedContent && (
-      relatedContent.pdfResource ||
+      hasPdfResource ||
       relatedContent.webResource ||
       relatedContent.imageResource ||
       relatedContent.youtubeResource
@@ -440,8 +452,8 @@ export default function ScoreCard({
 
             {/* 4-Card Multi-Modal Resources Grid */}
             <div className="resources-4grid">
-              {/* 1. PDF Study Notes */}
-              {relatedContent.pdfResource && (
+              {/* 1. PDF Study Notes (only shown when a valid PDF is available) */}
+              {hasPdfResource && (
                 <div 
                   className="res-card-item"
                   onClick={() => handleOpenResourceModal('pdf')}

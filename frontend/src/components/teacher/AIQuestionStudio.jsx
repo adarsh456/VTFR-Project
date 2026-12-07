@@ -51,6 +51,17 @@ import {
   getTopicsForChapter 
 } from '../../data/curriculumData';
 
+// Helper to verify whether a PDF resource URL is actually available (excludes missing or legacy dead URLs)
+const hasAvailablePdfResource = (pdfResource) => {
+  const url = pdfResource?.url;
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes('spiroacademy.com/pdf-notes/study-meterials')) return false;
+  if (trimmed.includes('learnlive.org/resources/pdf')) return false;
+  return true;
+};
+
 // Helper to resolve generated concept card images into live backend HTTP URLs
 export const resolveConceptCardImageUrl = (imageResource, activeQ, fallbackTopic = '') => {
   const rawUrl = imageResource?.url;
@@ -543,10 +554,9 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
       const resolvedImgUrl = resolveConceptCardImageUrl(imgRes, q, q.topic || topic);
       setRelatedContent({
         conceptSummary: q.relatedContent.conceptSummary || `Key concepts for ${q.topic || topic}.`,
-        pdfResource: q.relatedContent.pdfResource || {
-          title: `${q.topic || topic} Notes.pdf`,
-          url: 'https://learnlive.org/resources/pdf/notes.pdf'
-        },
+        pdfResource: hasAvailablePdfResource(q.relatedContent.pdfResource)
+          ? q.relatedContent.pdfResource
+          : null,
         webResource: q.relatedContent.webResource || {
           title: `${q.topic || topic} Solved Reference`,
           url: 'https://learnlive.org/resources/article/guide'
@@ -1726,22 +1736,24 @@ export default function AIQuestionStudio({ initialQuestion = null }) {
               </div>
 
               <div className="resources-4grid">
-                {/* 1. PDF Resource */}
-                <div 
-                  className="res-card-item"
-                  onClick={() => setActiveResourceModal('pdf')}
-                >
-                  <div className="res-card-left">
-                    <div className="res-icon-box red">
-                      <FileText style={{ width: 18, height: 18 }} />
+                {/* 1. PDF Resource (only shown when a valid PDF is available) */}
+                {hasAvailablePdfResource(relatedContent?.pdfResource) && (
+                  <div 
+                    className="res-card-item"
+                    onClick={() => setActiveResourceModal('pdf')}
+                  >
+                    <div className="res-card-left">
+                      <div className="res-icon-box red">
+                        <FileText style={{ width: 18, height: 18 }} />
+                      </div>
+                      <div className="res-text-block">
+                        <span className="res-card-title">PDF Resource</span>
+                        <span className="res-card-subtitle">{relatedContent?.pdfResource?.title || 'Notes & Worksheet'}</span>
+                      </div>
                     </div>
-                    <div className="res-text-block">
-                      <span className="res-card-title">PDF Resource</span>
-                      <span className="res-card-subtitle">{relatedContent?.pdfResource?.title || 'Notes & Worksheet'}</span>
-                    </div>
+                    <ChevronRight className="res-chevron-right" />
                   </div>
-                  <ChevronRight className="res-chevron-right" />
-                </div>
+                )}
 
                 {/* 2. Website Resource */}
                 <div 
