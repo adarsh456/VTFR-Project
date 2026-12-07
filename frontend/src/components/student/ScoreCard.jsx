@@ -78,6 +78,17 @@ export default function ScoreCard({
   onReviewFlow
 }) {
   const [activeResourceModal, setActiveResourceModal] = useState(null);
+  const [hasViewedRemedialResource, setHasViewedRemedialResource] = useState(false);
+
+  useEffect(() => {
+    setHasViewedRemedialResource(false);
+    setActiveResourceModal(null);
+  }, [question?.questionId, question?.questionText]);
+
+  const handleOpenResourceModal = (resourceType) => {
+    setActiveResourceModal(resourceType);
+    setHasViewedRemedialResource(true);
+  };
 
   // 1. Evaluate Main Question
   const mainOptions = question?.optionsList || [];
@@ -178,15 +189,18 @@ export default function ScoreCard({
 
   // Remedial Resources from Question Payload
   const relatedContent = question?.relatedContent || question?.rawPayload?.relatedContent || null;
-  const hasRemedialResources = Boolean(
+  const hasClickableResources = Boolean(
     relatedContent && (
       relatedContent.pdfResource ||
       relatedContent.webResource ||
       relatedContent.imageResource ||
-      relatedContent.youtubeResource ||
-      relatedContent.conceptSummary
+      relatedContent.youtubeResource
     )
   );
+  const hasRemedialResources = Boolean(
+    hasClickableResources || relatedContent?.conceptSummary
+  );
+  const canSolveAlternative = !hasClickableResources || hasViewedRemedialResource;
 
   return (
     <div className="student-result-container">
@@ -409,10 +423,6 @@ export default function ScoreCard({
                   </p>
                 </div>
               </div>
-              <span className="remedial-hub-badge">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <span>Curated Learning Pack</span>
-              </span>
             </div>
 
             {/* Foundational Concept Refresher Statement */}
@@ -434,7 +444,7 @@ export default function ScoreCard({
               {relatedContent.pdfResource && (
                 <div 
                   className="res-card-item"
-                  onClick={() => setActiveResourceModal('pdf')}
+                  onClick={() => handleOpenResourceModal('pdf')}
                   role="button"
                   tabIndex={0}
                 >
@@ -457,7 +467,7 @@ export default function ScoreCard({
               {relatedContent.webResource && (
                 <div 
                   className="res-card-item"
-                  onClick={() => setActiveResourceModal('web')}
+                  onClick={() => handleOpenResourceModal('web')}
                   role="button"
                   tabIndex={0}
                 >
@@ -480,7 +490,7 @@ export default function ScoreCard({
               {relatedContent.imageResource && (
                 <div 
                   className="res-card-item"
-                  onClick={() => setActiveResourceModal('diagram')}
+                  onClick={() => handleOpenResourceModal('diagram')}
                   role="button"
                   tabIndex={0}
                 >
@@ -503,7 +513,7 @@ export default function ScoreCard({
               {relatedContent.youtubeResource && (
                 <div 
                   className="res-card-item"
-                  onClick={() => setActiveResourceModal('video')}
+                  onClick={() => handleOpenResourceModal('video')}
                   role="button"
                   tabIndex={0}
                 >
@@ -525,46 +535,55 @@ export default function ScoreCard({
           </div>
         )}
 
-        {/* Alternative Questions Practice Card (Shown when Score < 70%) */}
+        {/* Alternative Questions Practice Card (Unlocked after viewing at least one remedial resource when Score < 70%) */}
         {!isRevisionTier && resolvedAlternates.length > 0 && onSolveAlternative && (
-          <div className="student-alt-practice-card">
-            <div className="student-alt-practice-header">
-              <div>
-                <h3 className="student-alt-practice-title">
-                  Solve Alternative Questions ({resolvedAlternates.length})
-                </h3>
-                <p className="student-alt-practice-subtitle">
-                  Practice with a simplified variant to strengthen your step-by-step understanding.
-                </p>
+          canSolveAlternative ? (
+            <div className="student-alt-practice-card animate-fade-in-up">
+              <div className="student-alt-practice-header">
+                <div>
+                  <h3 className="student-alt-practice-title">
+                    Solve Alternative Questions ({resolvedAlternates.length})
+                  </h3>
+                  <p className="student-alt-practice-subtitle">
+                    Practice with a simplified variant to strengthen your step-by-step understanding.
+                  </p>
+                </div>
+              </div>
+
+              <div className="student-alt-practice-list">
+                {resolvedAlternates.map((alt, idx) => (
+                  <div key={alt.questionId || idx} className="student-alt-practice-item">
+                    <div className="student-alt-practice-info">
+                      <span className="student-alt-badge">Alt Q{idx + 1}</span>
+                      <div className="student-alt-text">
+                        <LatexRenderer content={alt.questionText} />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onSolveAlternative(idx)}
+                      className="student-alt-solve-btn"
+                    >
+                      <span>Solve Alternative Question</span>
+                      <ChevronRight style={{ width: 15, height: 15 }} />
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
-
-            <div className="student-alt-practice-list">
-              {resolvedAlternates.map((alt, idx) => (
-                <div key={alt.questionId || idx} className="student-alt-practice-item">
-                  <div className="student-alt-practice-info">
-                    <span className="student-alt-badge">Alt Q{idx + 1}</span>
-                    <div className="student-alt-text">
-                      <LatexRenderer content={alt.questionText} />
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onSolveAlternative(idx)}
-                    className="student-alt-solve-btn"
-                  >
-                    <span>Solve Alternative Question</span>
-                    <ChevronRight style={{ width: 15, height: 15 }} />
-                  </button>
-                </div>
-              ))}
+          ) : (
+            <div className="student-alt-locked-notice">
+              <BookOpen style={{ width: 18, height: 18, flexShrink: 0 }} />
+              <span>
+                Please view at least one remedial resource above (<strong>PDF Notes</strong>, <strong>Reference Website</strong>, <strong>Concept Card</strong>, or <strong>Video Lesson</strong>) to unlock the <strong>Alternative Questions</strong>.
+              </span>
             </div>
-          </div>
+          )
         )}
 
         {/* Action Buttons */}
         <div className="student-result-actions">
-          {!isRevisionTier && resolvedAlternates.length > 0 && onSolveAlternative && (
+          {!isRevisionTier && resolvedAlternates.length > 0 && onSolveAlternative && canSolveAlternative && (
             <button
               type="button"
               onClick={() => onSolveAlternative(0)}
@@ -589,7 +608,7 @@ export default function ScoreCard({
           <button
             type="button"
             onClick={onRestart}
-            className={!isRevisionTier && resolvedAlternates.length > 0 ? 'btn-result-secondary' : 'btn-result-primary'}
+            className={!isRevisionTier && resolvedAlternates.length > 0 && canSolveAlternative ? 'btn-result-secondary' : 'btn-result-primary'}
           >
             <RotateCcw style={{ width: 16, height: 16 }} />
             <span>Solve Another Question</span>

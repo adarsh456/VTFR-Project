@@ -6213,3 +6213,24 @@ html.dark .student-alt-practice-item {
 html.dark .student-alt-text {
   color: #F8FAFC;
 }
+
+.student-alt-locked-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1.5px dashed #A5B4FC;
+  background-color: #F5F3FF;
+  color: #3730A3;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+
+html.dark .student-alt-locked-notice {
+  background-color: rgba(49, 46, 129, 0.2);
+  border-color: #4F46E5;
+  color: #C7D2FE;
+}
