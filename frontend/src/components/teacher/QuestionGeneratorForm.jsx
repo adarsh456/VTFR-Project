@@ -244,7 +244,7 @@ export default function QuestionGeneratorForm({ onQuestionGenerated }) {
             <h3 className="vtfr-generating-title">
               {GENERATION_STAGES[generationStageIndex]?.title || "Generating VTFR Question..."}
             </h3>
-            
+
             <p className="vtfr-generating-subtitle">
               <Loader2 className="animate-spin" style={{ width: 13, height: 13 }} />
               <span>{GENERATION_STAGES[generationStageIndex]?.subtitle}</span>
@@ -303,9 +303,8 @@ export default function QuestionGeneratorForm({ onQuestionGenerated }) {
                   handleGradeChange(e.target.value);
                 }
               }}
-              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${
-                isCustomGrade ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
-              }`}
+              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${isCustomGrade ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
+                }`}
             >
               {availableGrades.map((g) => (
                 <option key={g} value={g}>{g}</option>
@@ -356,9 +355,8 @@ export default function QuestionGeneratorForm({ onQuestionGenerated }) {
                   handleSubjectChange(e.target.value);
                 }
               }}
-              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${
-                isCustomSubject ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
-              }`}
+              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${isCustomSubject ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
+                }`}
             >
               {availableSubjects.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -408,9 +406,8 @@ export default function QuestionGeneratorForm({ onQuestionGenerated }) {
                   handleChapterChange(e.target.value);
                 }
               }}
-              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${
-                isCustomChapter ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
-              }`}
+              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${isCustomChapter ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
+                }`}
             >
               {availableChapters.map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -460,9 +457,8 @@ export default function QuestionGeneratorForm({ onQuestionGenerated }) {
                   setSelectedTopic(e.target.value);
                 }
               }}
-              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${
-                isCustomTopic ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
-              }`}
+              className={`w-full bg-white border rounded-xl px-4 py-2.5 text-sm text-[#0B1E36] font-medium appearance-none focus:outline-none focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] ${isCustomTopic ? 'border-[#0096C7] bg-sky-50/40' : 'border-gray-300'
+                }`}
             >
               {availableTopics.map((t) => (
                 <option key={t} value={t}>{t}</option>

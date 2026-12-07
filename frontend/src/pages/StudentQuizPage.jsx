@@ -395,23 +395,60 @@ export default function StudentQuizPage({ initialQuestionId = null }) {
     }
   };
 
-  // Switch to Alternate Question upon misconception
-  const handleLaunchAlternateQuestion = async () => {
-    if (!session || !session.sessionId) return;
-    try {
-      setLoading(true);
-      setIsRemedialOpen(false);
-      const altRes = await switchAlternateQuestion({
-        sessionId: session.sessionId,
-        altQuestionIndex: 0
+  // Switch to Alternate Question upon misconception or deep practice
+  const handleLaunchAlternateQuestion = async (altIndex = 0) => {
+    const availableAlts = questionPayload?.alternateQuestions?.length
+      ? questionPayload.alternateQuestions
+      : (activePreviewQuestion?.rawPayload?.alternateQuestions || []);
+    const fallbackAlt = availableAlts[altIndex] || availableAlts[0];
+    const parentRelatedContent =
+      questionPayload?.relatedContent || activePreviewQuestion?.rawPayload?.relatedContent || null;
+    const parentMeta = {
+      grade: questionPayload?.grade || activePreviewQuestion?.grade || selectedGrade,
+      subject: questionPayload?.subject || activePreviewQuestion?.subject || selectedSubject,
+      chapter: questionPayload?.chapter || activePreviewQuestion?.chapter || selectedChapter,
+      topic: questionPayload?.topic || activePreviewQuestion?.topic || selectedTopic,
+    };
+
+    const applyAltPayload = (rawAlt) => {
+      if (!rawAlt) return;
+      setQuestionPayload({
+        ...parentMeta,
+        ...rawAlt,
+        relatedContent: rawAlt.relatedContent || parentRelatedContent,
+        alternateQuestions: availableAlts
       });
-      setQuestionPayload(altRes.questionPayload);
       setActiveStage('main');
       setSelectedMainOption(null);
       setStepSelections({});
-      setSession((prev) => ({ ...prev, isAlternate: true, status: 'in_progress' }));
+      setTimerSeconds(0);
+      setSession((prev) => ({ ...(prev || {}), isAlternate: true, status: 'in_progress' }));
+    };
+
+    try {
+      setLoading(true);
+      setIsRemedialOpen(false);
+      if (session?.sessionId && !String(session.sessionId).startsWith('local-')) {
+        const altRes = await switchAlternateQuestion({
+          sessionId: session.sessionId,
+          altQuestionIndex: altIndex
+        });
+        if (altRes?.questionPayload) {
+          applyAltPayload(altRes.questionPayload);
+          return;
+        }
+      }
+      if (fallbackAlt) {
+        applyAltPayload(fallbackAlt);
+      } else {
+        setError('No alternative question is available for this item.');
+      }
     } catch (err) {
-      setError('Failed to switch to alternate question.');
+      if (fallbackAlt) {
+        applyAltPayload(fallbackAlt);
+      } else {
+        setError('Failed to switch to alternate question.');
+      }
     } finally {
       setLoading(false);
     }
@@ -429,6 +466,11 @@ export default function StudentQuizPage({ initialQuestionId = null }) {
 
   // Completed Session Screen
   if (session?.status === 'completed') {
+    const availableAlternates = questionPayload?.alternateQuestions?.length
+      ? questionPayload.alternateQuestions
+      : (activePreviewQuestion?.rawPayload?.alternateQuestions || []);
+    const hasNextQuestion = selectedQuestionIndex + 1 < matchedQuestions.length;
+
     return (
       <ScoreCard
         question={questionPayload}
@@ -436,6 +478,21 @@ export default function StudentQuizPage({ initialQuestionId = null }) {
         selectedMainOption={selectedMainOption}
         stepSelections={stepSelections}
         timerSeconds={timerSeconds}
+        alternateQuestions={availableAlternates}
+        onSolveAlternative={(altIdx = 0) => handleLaunchAlternateQuestion(altIdx)}
+        hasNextQuestion={hasNextQuestion}
+        onNextQuestion={() => {
+          const nextIdx = selectedQuestionIndex + 1;
+          if (nextIdx < matchedQuestions.length) {
+            setSelectedQuestionIndex(nextIdx);
+            const nextQ = matchedQuestions[nextIdx];
+            initQuizSession(nextQ.id);
+            setActiveStage('main');
+            setSelectedMainOption(null);
+            setStepSelections({});
+            setTimerSeconds(0);
+          }
+        }}
         onRestart={() => {
           setSession(null);
           setViewMode('setup');
@@ -708,19 +765,8 @@ export default function StudentQuizPage({ initialQuestionId = null }) {
   };
 
   const handleSubmitAllAnswers = () => {
-    // If multiple questions in topic, advance to next question
-    if (selectedQuestionIndex + 1 < matchedQuestions.length) {
-      const nextIdx = selectedQuestionIndex + 1;
-      setSelectedQuestionIndex(nextIdx);
-      const nextQ = matchedQuestions[nextIdx];
-      initQuizSession(nextQ.id);
-      setActiveStage('main');
-      setSelectedMainOption(null);
-      setStepSelections({});
-    } else {
-      // Completed all questions in topic
-      setSession((prev) => ({ ...prev, status: 'completed' }));
-    }
+    // Always show the result ScoreCard for the completed question
+    setSession((prev) => ({ ...(prev || {}), status: 'completed' }));
   };
 
   return (

@@ -70,6 +70,10 @@ export default function ScoreCard({
   selectedMainOption,
   stepSelections = {},
   timerSeconds = 0,
+  alternateQuestions = [],
+  onSolveAlternative,
+  hasNextQuestion = false,
+  onNextQuestion,
   onRestart,
   onReviewFlow
 }) {
@@ -115,32 +119,38 @@ export default function ScoreCard({
   const correctItems = (isMainCorrect ? 1 : 0) + correctStepsCount;
   const scorePercent = totalItems > 0 ? Math.round((correctItems / totalItems) * 100) : 0;
 
-  // 4. Determine Dynamic Performance Tier
+  // 4. Determine Dynamic Performance Tier (>= 70% Revision Needed, < 70% Deep Practice Needed)
   let tier = 'remedial';
-  let tierBadge = 'Remedial Review Recommended';
-  let tierTitle = 'Concept Misconceptions Detected';
-  let tierSubtitle = `You scored ${scorePercent}% on this practice assessment for ${questionTopic}. Key misconceptions were detected. Review the diagnostics below to master this topic.`;
+  let tierBadge = 'Deep Practice Needed';
+  let tierTitle = 'Deep Practice Needed';
+  let tierSubtitle = `You scored ${scorePercent}% on ${questionTopic} (below 70%). Deep practice is needed — review the resources below and solve an alternative question to build mastery.`;
   let TierIcon = AlertTriangle;
 
   if (scorePercent === 100) {
     tier = 'mastery';
-    tierBadge = 'Concept Mastery Achieved';
-    tierTitle = 'Outstanding! Full Mastery Achieved';
-    tierSubtitle = `You scored 100% on this assessment for ${questionTopic}. Every solution step and hypothesis was accurately derived!`;
+    tierBadge = 'Concept Mastery • Revision Needed';
+    tierTitle = 'Great Job! Revision Needed';
+    tierSubtitle = `You scored 100% on ${questionTopic}. Quick revision is needed periodically to keep all concepts and formulas sharp.`;
     TierIcon = Trophy;
   } else if (scorePercent >= 70) {
     tier = 'proficient';
-    tierBadge = 'Proficient Understanding';
-    tierTitle = 'Great Effort! Near Mastery';
-    tierSubtitle = `You scored ${scorePercent}% on ${questionTopic}. You demonstrated solid reasoning with minor misconceptions in some steps.`;
+    tierBadge = 'Score ≥ 70% • Revision Needed';
+    tierTitle = 'Good Effort! Revision Needed';
+    tierSubtitle = `You scored ${scorePercent}% on ${questionTopic}. Revision is needed to reinforce the steps where minor gaps appeared.`;
     TierIcon = Award;
   } else if (scorePercent >= 40) {
     tier = 'partial';
-    tierBadge = 'Concept In Progress';
-    tierTitle = 'Partial Mastery — Needs Practice';
-    tierSubtitle = `You scored ${scorePercent}% on ${questionTopic}. You solved some steps correctly, but need review on key intermediate principles.`;
+    tierBadge = 'Score Below 70% • Deep Practice Needed';
+    tierTitle = 'Deep Practice Needed';
+    tierSubtitle = `You scored ${scorePercent}% on ${questionTopic} (below 70%). Deep practice is needed — please review the learning resources below and solve an alternative question.`;
     TierIcon = Target;
   }
+
+  const isRevisionTier = scorePercent >= 70;
+  const resolvedAlternates =
+    alternateQuestions && alternateQuestions.length > 0
+      ? alternateQuestions
+      : (question?.alternateQuestions || []);
 
   // 5. Celebration Confetti for high achievement
   useEffect(() => {
@@ -241,6 +251,29 @@ export default function ScoreCard({
               {formatTimer(timerSeconds)}
             </div>
             <div className="stat-label">Time Taken</div>
+          </div>
+        </div>
+
+        {/* Recommendation Guidance Banner (>= 70% Revision Needed, < 70% Deep Practice Needed) */}
+        <div className={`student-guidance-banner ${isRevisionTier ? 'revision' : 'deep-practice'}`}>
+          <div className="student-guidance-icon">
+            {isRevisionTier ? (
+              <CheckCircle2 style={{ width: 20, height: 20 }} />
+            ) : (
+              <AlertTriangle style={{ width: 20, height: 20 }} />
+            )}
+          </div>
+          <div className="student-guidance-text">
+            <div className="student-guidance-heading">
+              {isRevisionTier
+                ? `Revision Needed (Mastery Score: ${scorePercent}%)`
+                : `Deep Practice Needed (Mastery Score: ${scorePercent}%)`}
+            </div>
+            <p className="student-guidance-desc">
+              {isRevisionTier
+                ? 'Your mastery score is 70% or above. Quick revision is needed to solidify this concept and retain every solution step.'
+                : 'Your mastery score is below 70%. Deep practice is needed — see the recommended resources below and solve an alternative question.'}
+            </p>
           </div>
         </div>
 
@@ -360,9 +393,9 @@ export default function ScoreCard({
         </div>
 
         {/* ========================================================================= */}
-        {/* REMEDIAL LEARNING HUB (Shown when Remedial Review is Recommended)          */}
+        {/* REMEDIAL LEARNING HUB & ALTERNATIVE QUESTIONS (Shown when Score < 70%)    */}
         {/* ========================================================================= */}
-        {tier === 'remedial' && hasRemedialResources && (
+        {!isRevisionTier && hasRemedialResources && (
           <div className="student-remedial-hub-card animate-fade-in-up">
             <div className="remedial-hub-header">
               <div className="remedial-hub-header-left">
@@ -492,12 +525,71 @@ export default function ScoreCard({
           </div>
         )}
 
+        {/* Alternative Questions Practice Card (Shown when Score < 70%) */}
+        {!isRevisionTier && resolvedAlternates.length > 0 && onSolveAlternative && (
+          <div className="student-alt-practice-card">
+            <div className="student-alt-practice-header">
+              <div>
+                <h3 className="student-alt-practice-title">
+                  Solve Alternative Questions ({resolvedAlternates.length})
+                </h3>
+                <p className="student-alt-practice-subtitle">
+                  Practice with a simplified variant to strengthen your step-by-step understanding.
+                </p>
+              </div>
+            </div>
+
+            <div className="student-alt-practice-list">
+              {resolvedAlternates.map((alt, idx) => (
+                <div key={alt.questionId || idx} className="student-alt-practice-item">
+                  <div className="student-alt-practice-info">
+                    <span className="student-alt-badge">Alt Q{idx + 1}</span>
+                    <div className="student-alt-text">
+                      <LatexRenderer content={alt.questionText} />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onSolveAlternative(idx)}
+                    className="student-alt-solve-btn"
+                  >
+                    <span>Solve Alternative Question</span>
+                    <ChevronRight style={{ width: 15, height: 15 }} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="student-result-actions">
+          {!isRevisionTier && resolvedAlternates.length > 0 && onSolveAlternative && (
+            <button
+              type="button"
+              onClick={() => onSolveAlternative(0)}
+              className="btn-result-primary"
+            >
+              <Sparkles style={{ width: 16, height: 16 }} />
+              <span>Solve Alternative Question</span>
+            </button>
+          )}
+
+          {hasNextQuestion && onNextQuestion && (
+            <button
+              type="button"
+              onClick={onNextQuestion}
+              className="btn-result-primary"
+            >
+              <span>Next Question</span>
+              <ChevronRight style={{ width: 16, height: 16 }} />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onRestart}
-            className="btn-result-primary"
+            className={!isRevisionTier && resolvedAlternates.length > 0 ? 'btn-result-secondary' : 'btn-result-primary'}
           >
             <RotateCcw style={{ width: 16, height: 16 }} />
             <span>Solve Another Question</span>

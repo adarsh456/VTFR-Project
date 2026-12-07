@@ -1,22 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Sparkles, 
-  FileText, 
-  BookOpen, 
-  GitBranch, 
-  TrendingUp, 
-  ChevronRight, 
-  Calendar, 
-  GraduationCap, 
-  Target, 
-  Atom, 
-  Laptop, 
-  Clock, 
-  CheckCircle2, 
-  Play, 
-  X, 
-  Video, 
-  Image as ImageIcon, 
+import {
+  Sparkles,
+  FileText,
+  BookOpen,
+  GitBranch,
+  TrendingUp,
+  ChevronRight,
+  Calendar,
+  GraduationCap,
+  Target,
+  Atom,
+  Laptop,
+  Clock,
+  CheckCircle2,
+  Play,
+  X,
+  Video,
+  Image as ImageIcon,
   ExternalLink,
   Layers,
   Award,
@@ -54,14 +54,14 @@ function formatTimeAgo(dateString) {
 }
 
 export default function TeacherDashboardOverview({ onNavigate }) {
-  // Real stats state (initialized with live DB counts, updated dynamically via API)
+  // Real stats state (computed dynamically from stored database questions)
   const [stats, setStats] = useState({
-    totalQuestions: 80,
-    questionsThisWeek: 34,
-    conceptsCovered: 16,
-    conceptsThisWeek: 6,
-    vtfrSets: 22,
-    setsThisWeek: 10
+    totalQuestions: 0,
+    questionsThisWeek: 0,
+    conceptsCovered: 0,
+    conceptsThisWeek: 0,
+    vtfrSets: 0,
+    setsThisWeek: 0
   });
 
   // Real recent activity questions from the database
@@ -70,6 +70,10 @@ export default function TeacherDashboardOverview({ onNavigate }) {
 
   // Educational video & concept card preview modal state
   const [selectedMedia, setSelectedMedia] = useState(null);
+
+  // Covered concepts list modal state
+  const [coveredConcepts, setCoveredConcepts] = useState([]);
+  const [showConceptsModal, setShowConceptsModal] = useState(false);
 
   // Load real questions from database to compute 100% accurate live metrics
   useEffect(() => {
@@ -80,53 +84,84 @@ export default function TeacherDashboardOverview({ onNavigate }) {
         if (!isMounted || !response) return;
 
         const rawList = Array.isArray(response) ? response : (response.questions || []);
-        
-        if (rawList.length > 0) {
-          const now = Date.now();
-          const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-          // 1. Total VTFR Sets created
-          const vtfrSets = rawList.length;
+        const now = Date.now();
+        const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-          // 2. Total individual questions across all sets (1 main question + alternate questions per set)
-          const totalQuestions = rawList.reduce((acc, q) => {
-            const alts = q.json_payload?.alternateQuestions?.length || 0;
-            return acc + 1 + alts;
-          }, 0);
+        // 1. Total VTFR Sets created
+        const vtfrSets = rawList.length;
 
-          // 3. Unique concepts (topics) covered
-          const uniqueTopics = new Set(rawList.map(q => q.topic?.trim()).filter(Boolean));
-          const conceptsCovered = uniqueTopics.size;
+        // 2. Total individual questions across all sets (1 main question + alternate questions per set)
+        const totalQuestions = rawList.reduce((acc, q) => {
+          const alts = q.json_payload?.alternateQuestions?.length || 0;
+          return acc + 1 + alts;
+        }, 0);
 
-          // 4. Live calculations for weekly additions (last 7 days)
-          let recentSetsCount = 0;
-          let recentQuestionsCount = 0;
-          const recentTopics = new Set();
+        // 3. Unique concepts (topics) covered + grouped list for modal
+        const conceptMap = new Map();
+        rawList.forEach((q) => {
+          const topicName = q.topic?.trim();
+          if (!topicName) return;
+          const alts = q.json_payload?.alternateQuestions?.length || 0;
+          const qTotal = 1 + alts;
+          const dateVal = q.createdAt || q.created_at;
+          const createdTime = dateVal ? new Date(dateVal).getTime() : 0;
 
-          rawList.forEach((q) => {
-            const dateVal = q.createdAt || q.created_at;
-            const createdTime = dateVal ? new Date(dateVal).getTime() : 0;
-            if (createdTime >= sevenDaysAgo) {
-              recentSetsCount += 1;
-              const alts = q.json_payload?.alternateQuestions?.length || 0;
-              recentQuestionsCount += (1 + alts);
-              if (q.topic) recentTopics.add(q.topic.trim());
+          if (!conceptMap.has(topicName)) {
+            conceptMap.set(topicName, {
+              topic: topicName,
+              subject: q.subject || 'General',
+              chapter: q.chapter || '',
+              grade: q.grade || '',
+              setsCount: 1,
+              totalQuestions: qTotal,
+              lastCreatedAt: dateVal,
+              lastCreatedTime: createdTime
+            });
+          } else {
+            const existing = conceptMap.get(topicName);
+            existing.setsCount += 1;
+            existing.totalQuestions += qTotal;
+            if (createdTime > existing.lastCreatedTime) {
+              existing.lastCreatedTime = createdTime;
+              existing.lastCreatedAt = dateVal;
             }
-          });
+          }
+        });
+        const conceptsCovered = conceptMap.size;
+        setCoveredConcepts(Array.from(conceptMap.values()));
 
-          setStats({
-            totalQuestions,
-            questionsThisWeek: recentQuestionsCount || 1,
-            conceptsCovered,
-            conceptsThisWeek: recentTopics.size || 1,
-            vtfrSets,
-            setsThisWeek: recentSetsCount || 1
-          });
+        // 4. Live calculations for weekly additions (last 7 days)
+        let recentSetsCount = 0;
+        let recentQuestionsCount = 0;
+        const recentTopics = new Set();
+
+        rawList.forEach((q) => {
+          const dateVal = q.createdAt || q.created_at;
+          const createdTime = dateVal ? new Date(dateVal).getTime() : 0;
+          if (createdTime >= sevenDaysAgo) {
+            recentSetsCount += 1;
+            const alts = q.json_payload?.alternateQuestions?.length || 0;
+            recentQuestionsCount += (1 + alts);
+            if (q.topic) recentTopics.add(q.topic.trim());
+          }
+        });
+
+        setStats({
+          totalQuestions,
+          questionsThisWeek: recentQuestionsCount,
+          conceptsCovered,
+          conceptsThisWeek: recentTopics.size,
+          vtfrSets,
+          setsThisWeek: recentSetsCount
+        });
+
+        if (rawList.length > 0) {
 
           // Map top 3 real latest questions into Recent Activity
           const mappedRecent = rawList.slice(0, 3).map((q, idx) => {
             const cleanTopic = (q.topic || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-            const cardUrl = cleanTopic.includes('limit') 
+            const cardUrl = cleanTopic.includes('limit')
               ? '/concept_cards/limits_and_derivatives_concept_card.png'
               : `/concept_cards/${cleanTopic}_concept_card.png`;
 
@@ -494,7 +529,7 @@ export default function TeacherDashboardOverview({ onNavigate }) {
         {/* Metric 2: Concepts Covered */}
         <div
           id="kpi-card-concepts-covered"
-          onClick={() => onNavigate && onNavigate('library')}
+          onClick={() => setShowConceptsModal(true)}
           style={{
             backgroundColor: 'var(--card-bg, #FFFFFF)',
             borderRadius: '16px',
@@ -1136,6 +1171,183 @@ export default function TeacherDashboardOverview({ onNavigate }) {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* 6. Covered Concepts List Modal */}
+      {showConceptsModal && (
+        <div
+          onClick={() => setShowConceptsModal(false)}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '20px'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: 'var(--card-bg, #FFFFFF)',
+              borderRadius: '20px',
+              maxWidth: '640px',
+              width: '100%',
+              maxHeight: '85vh',
+              display: 'flex',
+              flexDirection: 'column',
+              border: '1px solid var(--border-color, #E2E8F0)',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              padding: '24px'
+            }}
+          >
+            {/* Modal Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  backgroundColor: '#FAF5FF',
+                  color: '#9333EA',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <Layers style={{ width: 19, height: 19 }} />
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0, color: 'var(--text-primary, #0F172A)' }}>
+                      Concepts Covered
+                    </h3>
+                    <span style={{
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      backgroundColor: '#FAF5FF',
+                      color: '#9333EA',
+                      border: '1px solid #E9D5FF'
+                    }}>
+                      {coveredConcepts.length}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '12px', margin: '2px 0 0', color: 'var(--text-secondary, #64748B)' }}>
+                    All generated concepts stored in the database
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowConceptsModal(false)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted, #94A3B8)',
+                  cursor: 'pointer',
+                  padding: '6px',
+                  borderRadius: '8px'
+                }}
+                aria-label="Close covered concepts modal"
+              >
+                <X style={{ width: 20, height: 20 }} />
+              </button>
+            </div>
+
+            {/* Concepts List Body */}
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', paddingRight: '4px' }}>
+              {coveredConcepts.length === 0 ? (
+                <div style={{
+                  padding: '28px 16px',
+                  textAlign: 'center',
+                  fontSize: '13px',
+                  color: 'var(--text-secondary, #64748B)',
+                  backgroundColor: 'var(--page-bg, #F8FAFC)',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border-color, #E2E8F0)'
+                }}>
+                  No concepts covered yet. Generate a VTFR question to see concepts here.
+                </div>
+              ) : (
+                coveredConcepts.map((item, idx) => (
+                  <div
+                    key={item.topic}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      border: '1px solid var(--border-color, #E2E8F0)',
+                      backgroundColor: 'var(--page-bg, #F8FAFC)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                      <div style={{
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '8px',
+                        backgroundColor: '#FAF5FF',
+                        color: '#9333EA',
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        {idx + 1}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{
+                          fontSize: '13.5px',
+                          fontWeight: 700,
+                          color: 'var(--text-primary, #0F172A)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}>
+                          {item.topic}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary, #64748B)', marginTop: '2px' }}>
+                          {[item.grade, item.subject, item.chapter].filter(Boolean).join(' • ')}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+                      <span style={{
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color: '#9333EA',
+                        backgroundColor: '#FAF5FF',
+                        border: '1px solid #E9D5FF',
+                        padding: '2px 8px',
+                        borderRadius: '999px'
+                      }}>
+                        {item.setsCount} {item.setsCount === 1 ? 'Set' : 'Sets'} • {item.totalQuestions} Qs
+                      </span>
+                      {item.lastCreatedAt && (
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted, #94A3B8)', marginTop: '3px' }}>
+                          {formatTimeAgo(item.lastCreatedAt)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

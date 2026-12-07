@@ -4274,6 +4274,76 @@ html.dark .ql-footer-btn-delete:hover {
 }
 
 /* ========================================================================= */
+/* EXAM WORKSPACE TOPBAR & CHANGE TOPIC BUTTON (STAGE 2)                     */
+/* ========================================================================= */
+.student-exam-wrapper {
+  max-width: 892px;
+  margin: 24px auto 48px auto;
+  padding: 0 16px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.student-exam-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.student-exam-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.student-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background-color: #FFFFFF;
+  color: #1E293B;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+
+.student-back-btn:hover {
+  background-color: #EFF6FF;
+  border-color: #93C5FD;
+  color: #1D4ED8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.14);
+}
+
+.student-back-btn:active {
+  transform: translateY(0);
+}
+
+.student-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+
+/* ========================================================================= */
 /* COMPACT TOP-RIGHT STATUS WIDGET                                           */
 /* ========================================================================= */
 .compact-top-status-widget {
@@ -4807,6 +4877,24 @@ html.dark .ql-footer-btn-delete:hover {
 }
 
 /* Dark Mode Overrides */
+html.dark .student-back-btn {
+  background-color: #1E293B;
+  border-color: #334155;
+  color: #E2E8F0;
+}
+
+html.dark .student-back-btn:hover {
+  background-color: rgba(37, 99, 235, 0.2);
+  border-color: #3B82F6;
+  color: #93C5FD;
+}
+
+html.dark .student-breadcrumb {
+  background-color: #1E293B;
+  border-color: #334155;
+  color: #CBD5E1;
+}
+
 html.dark .compact-top-status-widget {
   background-color: #1E293B;
   border-color: #334155;
@@ -5930,5 +6018,198 @@ html.dark .remedial-concept-label {
 }
 
 html.dark .remedial-concept-text {
+  color: #F8FAFC;
+}
+
+/* ========================================================================= */
+/* SCORE GUIDANCE BANNER & ALTERNATIVE PRACTICE SECTION                      */
+/* ========================================================================= */
+.student-guidance-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  text-align: left;
+  padding: 16px 20px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  border: 1px solid transparent;
+}
+
+.student-guidance-banner.revision {
+  background-color: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #1E3A8A;
+}
+
+.student-guidance-banner.deep-practice {
+  background-color: #FEF2F2;
+  border-color: #FECACA;
+  color: #7F1D1D;
+}
+
+.student-guidance-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.student-guidance-banner.revision .student-guidance-icon {
+  background-color: #DBEAFE;
+  color: #2563EB;
+}
+
+.student-guidance-banner.deep-practice .student-guidance-icon {
+  background-color: #FEE2E2;
+  color: #DC2626;
+}
+
+.student-guidance-heading {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.student-guidance-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 0;
+  font-weight: 500;
+}
+
+.student-alt-practice-card {
+  text-align: left;
+  border-radius: 16px;
+  border: 1px solid #C7D2FE;
+  background-color: #EEF2FF;
+  padding: 20px 22px;
+  margin-bottom: 26px;
+}
+
+.student-alt-practice-header {
+  margin-bottom: 14px;
+}
+
+.student-alt-practice-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #1E1B4B;
+  margin: 0 0 4px 0;
+}
+
+.student-alt-practice-subtitle {
+  font-size: 13px;
+  color: #4338CA;
+  margin: 0;
+}
+
+.student-alt-practice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.student-alt-practice-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background-color: #FFFFFF;
+  border: 1px solid #E0E7FF;
+  border-radius: 12px;
+  padding: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.student-alt-practice-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.student-alt-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #4338CA;
+  background-color: #E0E7FF;
+  padding: 3px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.student-alt-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+  line-height: 1.45;
+}
+
+.student-alt-solve-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: none;
+  background-color: #4F46E5;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.student-alt-solve-btn:hover {
+  background-color: #4338CA;
+  transform: translateY(-1px);
+}
+
+html.dark .student-guidance-banner.revision {
+  background-color: rgba(37, 99, 235, 0.15);
+  border-color: #2563EB;
+  color: #DBEAFE;
+}
+
+html.dark .student-guidance-banner.deep-practice {
+  background-color: rgba(220, 38, 38, 0.15);
+  border-color: #DC2626;
+  color: #FEE2E2;
+}
+
+html.dark .student-guidance-banner.revision .student-guidance-icon {
+  background-color: rgba(37, 99, 235, 0.25);
+  color: #60A5FA;
+}
+
+html.dark .student-guidance-banner.deep-practice .student-guidance-icon {
+  background-color: rgba(220, 38, 38, 0.25);
+  color: #F87171;
+}
+
+html.dark .student-alt-practice-card {
+  background-color: rgba(49, 46, 129, 0.25);
+  border-color: #4338CA;
+}
+
+html.dark .student-alt-practice-title {
+  color: #E0E7FF;
+}
+
+html.dark .student-alt-practice-subtitle {
+  color: #A5B4FC;
+}
+
+html.dark .student-alt-practice-item {
+  background-color: #0F172A;
+  border-color: #334155;
+}
+
+html.dark .student-alt-text {
   color: #F8FAFC;
 }
